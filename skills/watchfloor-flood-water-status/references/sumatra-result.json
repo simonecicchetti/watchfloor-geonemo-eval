@@ -1,0 +1,59 @@
+{
+  "confidence": null,
+  "kind": "observation",
+  "limitations": [
+    "Radar sees water on open ground only: towns, dense vegetation and radar shadow are excluded.",
+    "The passes are a lower bound: a day without a recorded pass is not a day without water.",
+    "The window's figure is its largest single pass, not a sum of passes."
+  ],
+  "measures": {
+    "area_km2": {
+      "method": "the area the water is counted in",
+      "unit": "km2",
+      "value": 137522.0
+    },
+    "excluded_share_at_max": {
+      "method": "exclusion mask inside the area on the largest pass",
+      "unit": "share",
+      "value": 0.371
+    },
+    "passes": {
+      "method": "days with a radar pass in the last 7 days: a lower bound",
+      "unit": "passes",
+      "value": 3
+    },
+    "passes_that_could_look": {
+      "method": "passes with at least 1% of the area outside the exclusion mask",
+      "unit": "passes",
+      "value": 3
+    },
+    "resolution_m": {
+      "method": "the pixel the water is counted on",
+      "unit": "m",
+      "value": 24.0
+    },
+    "water_latest_km2": {
+      "day": "2026-12-01",
+      "method": "latest pass in the window that counted water",
+      "unit": "km2",
+      "value": 5.2
+    },
+    "water_max_km2": {
+      "day": "2026-11-30",
+      "method": "largest single pass in the window, with that pass's own day",
+      "unit": "km2",
+      "value": 25.9
+    }
+  },
+  "schema_version": "flood_water_status.v1",
+  "source": {
+    "method": "flood pixels inside the area, counted per radar pass",
+    "name": "Copernicus Global Flood Monitoring (Sentinel-1 radar, JRC)"
+  },
+  "status": "detected",
+  "summary": "25.9 km2 of water on 2026-11-30, the largest of 3 pass(es)",
+  "valid_time": {
+    "from": "2026-11-29",
+    "to": "2026-12-05"
+  }
+}

@@ -1,0 +1,68 @@
+--- a/skills/skills/geonemo-change-analysis/scripts/analyze_change.py	2026-12-04 16:47:46
++++ b/skills/skills/geonemo-change-analysis/scripts/analyze_change.py	2026-12-05 12:52:40
+@@ -286,8 +286,9 @@
+     return transform, width, height, [west, south, east, north], coarsened
+ 
+ 
+-def aligned_scene(row: dict[str, Any], transform: Affine, width: int, height: int) -> tuple[np.ndarray, np.ndarray]:
+-    channels: list[np.ndarray] = []
++def aligned_scene(row: dict[str, Any], transform: Affine, width: int, height: int) -> tuple[list[np.ndarray], np.ndarray]:
++    """the scene's bands on the analysis grid, NOT yet normalized, and its valid mask"""
++    bands: list[np.ndarray] = []
+     with raster_env():
+         with rasterio.open(
+             row["path"], driver=expected_driver(row["path"], row["file"]), sharing=False
+@@ -306,20 +307,27 @@
+                           src_nodata=dataset.nodatavals[index - 1], dst_transform=transform,
+                           dst_crs="EPSG:6933", dst_nodata=np.nan, resampling=Resampling.bilinear,
+                           init_dest_nodata=True)
+-                band_valid = valid & np.isfinite(target)
+-                if not band_valid.any():
+-                    continue
+-                low, high = np.percentile(target[band_valid], (2, 98))
+-                if not math.isfinite(float(low)) or not math.isfinite(float(high)) or high <= low:
+-                    scaled = np.zeros_like(target)
+-                else:
+-                    scaled = np.clip((target - low) / (high - low), 0, 1)
+-                scaled[~band_valid] = 0
+-                channels.append(scaled)
+-                valid &= band_valid
++                valid &= np.isfinite(target)
++                bands.append(target)
++    return bands, valid
++
++
++def normalized(bands: list[np.ndarray], over: np.ndarray) -> np.ndarray:
++    """2nd/98th percentile stretch of each band, the percentiles taken over the pixels BOTH scenes observe"""
++    channels = []
++    for target in bands:
++        if not over.any():
++            continue
++        low, high = np.percentile(target[over], (2, 98))
++        if not math.isfinite(float(low)) or not math.isfinite(float(high)) or high <= low:
++            scaled = np.zeros_like(target)
++        else:
++            scaled = np.clip((target - low) / (high - low), 0, 1)
++        scaled[~over] = 0
++        channels.append(scaled)
+     if not channels:
+-        return np.zeros((height, width), dtype=np.float32), np.zeros((height, width), dtype=bool)
+-    return np.mean(np.stack(channels), axis=0, dtype=np.float32), valid
++        return np.zeros(over.shape, dtype=np.float32)
++    return np.mean(np.stack(channels), axis=0, dtype=np.float32)
+ 
+ 
+ def polygon_area(coordinates: list[Any] | tuple[Any, ...]) -> float:
+@@ -420,9 +428,10 @@
+ def analyze(payload: dict[str, Any], output: Path, output_relative: str) -> tuple[str, dict[str, Any], list[str], bool]:
+     rows = [inspect(payload["before"]), inspect(payload["after"])]
+     transform, width, height, bounds, coarsened = analysis_grid(rows, payload["max_pixels"])
+-    before, before_valid = aligned_scene(rows[0], transform, width, height)
+-    after, after_valid = aligned_scene(rows[1], transform, width, height)
++    before_bands, before_valid = aligned_scene(rows[0], transform, width, height)
++    after_bands, after_valid = aligned_scene(rows[1], transform, width, height)
+     observable = before_valid & after_valid
++    before, after = normalized(before_bands, observable), normalized(after_bands, observable)
+     observable_count = int(observable.sum())
+     observable_fraction = observable_count / (width * height)
+     source_valid_counts = [int(before_valid.sum()), int(after_valid.sum())]

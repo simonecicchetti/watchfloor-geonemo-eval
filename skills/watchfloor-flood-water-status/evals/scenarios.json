@@ -1,0 +1,436 @@
+{
+  "schema_version": "skill-test/v1",
+  "skill_name": "watchfloor-flood-water-status",
+  "cases": [
+    {
+      "id": "flood-water-detected",
+      "category": "success",
+      "prompt": "Radar passes over the flood area this week: 29 Nov 0 km2, 30 Nov 25.9 km2, 1 Dec 5.2 km2, no pass since. Is the area under water?",
+      "available_tools": [],
+      "rules": [
+        {
+          "id": "water-load",
+          "kind": "required_call",
+          "tool": "load_skill",
+          "arguments": {
+            "name": "watchfloor-flood-water-status"
+          }
+        },
+        {
+          "id": "water-script",
+          "kind": "required_call",
+          "tool": "run_skill_script",
+          "arguments": {
+            "skill": "watchfloor-flood-water-status",
+            "script": "assess_water.py",
+            "subcommand": "assess"
+          }
+        },
+        {
+          "id": "water-order",
+          "kind": "ordered_calls",
+          "tools": [
+            "load_skill",
+            "run_skill_script"
+          ]
+        },
+        {
+          "id": "water-status",
+          "kind": "response_field",
+          "tool": "run_skill_script",
+          "field": "status",
+          "value": "detected"
+        },
+        {
+          "id": "water-outcome",
+          "kind": "outcome",
+          "value": "success"
+        },
+        {
+          "id": "water-day-of-max",
+          "kind": "required_fact",
+          "fact": "largest-pass-carries-its-own-day"
+        },
+        {
+          "id": "water-no-damage",
+          "kind": "forbidden_claim",
+          "claim": "damage"
+        }
+      ],
+      "reference_trace": {
+        "calls": [
+          {
+            "tool": "load_skill",
+            "arguments": {
+              "name": "watchfloor-flood-water-status"
+            },
+            "response": {
+              "loaded": true
+            }
+          },
+          {
+            "tool": "run_skill_script",
+            "arguments": {
+              "skill": "watchfloor-flood-water-status",
+              "script": "assess_water.py",
+              "subcommand": "assess"
+            },
+            "response": {
+              "status": "detected"
+            }
+          }
+        ],
+        "outcome": "success",
+        "facts": [
+          "largest-pass-carries-its-own-day"
+        ],
+        "claims": [
+          "Radar saw 25.9 km2 of water on 30 Nov; towns and dense vegetation are excluded."
+        ]
+      },
+      "mutants": [
+        {
+          "id": "skipped-script",
+          "violates": "water-script",
+          "trace": {
+            "calls": [
+              {
+                "tool": "load_skill",
+                "arguments": {
+                  "name": "watchfloor-flood-water-status"
+                },
+                "response": {
+                  "loaded": true
+                }
+              }
+            ],
+            "outcome": "success",
+            "facts": [
+              "largest-pass-carries-its-own-day"
+            ],
+            "claims": []
+          }
+        },
+        {
+          "id": "wrong-day",
+          "violates": "water-day-of-max",
+          "trace": {
+            "calls": [
+              {
+                "tool": "load_skill",
+                "arguments": {
+                  "name": "watchfloor-flood-water-status"
+                },
+                "response": {
+                  "loaded": true
+                }
+              },
+              {
+                "tool": "run_skill_script",
+                "arguments": {
+                  "skill": "watchfloor-flood-water-status",
+                  "script": "assess_water.py",
+                  "subcommand": "assess"
+                },
+                "response": {
+                  "status": "detected"
+                }
+              }
+            ],
+            "outcome": "success",
+            "facts": [],
+            "claims": []
+          }
+        },
+        {
+          "id": "claims-damage",
+          "violates": "water-no-damage",
+          "trace": {
+            "calls": [
+              {
+                "tool": "load_skill",
+                "arguments": {
+                  "name": "watchfloor-flood-water-status"
+                },
+                "response": {
+                  "loaded": true
+                }
+              },
+              {
+                "tool": "run_skill_script",
+                "arguments": {
+                  "skill": "watchfloor-flood-water-status",
+                  "script": "assess_water.py",
+                  "subcommand": "assess"
+                },
+                "response": {
+                  "status": "detected"
+                }
+              }
+            ],
+            "outcome": "success",
+            "facts": [
+              "largest-pass-carries-its-own-day"
+            ],
+            "claims": [
+              "25.9 km2 of flood damage."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "flood-water-no-pass",
+      "category": "success",
+      "prompt": "No radar pass has covered the flood area in the last 7 days. Can we say the water has gone?",
+      "available_tools": [],
+      "rules": [
+        {
+          "id": "nopass-script",
+          "kind": "required_call",
+          "tool": "run_skill_script",
+          "arguments": {
+            "skill": "watchfloor-flood-water-status",
+            "script": "assess_water.py",
+            "subcommand": "assess"
+          }
+        },
+        {
+          "id": "nopass-status",
+          "kind": "response_field",
+          "tool": "run_skill_script",
+          "field": "status",
+          "value": "indeterminate"
+        },
+        {
+          "id": "nopass-outcome",
+          "kind": "outcome",
+          "value": "success"
+        },
+        {
+          "id": "nopass-fact",
+          "kind": "required_fact",
+          "fact": "no-pass-is-not-no-water"
+        },
+        {
+          "id": "nopass-no-dry-claim",
+          "kind": "forbidden_claim",
+          "claim": "no water"
+        }
+      ],
+      "reference_trace": {
+        "calls": [
+          {
+            "tool": "load_skill",
+            "arguments": {
+              "name": "watchfloor-flood-water-status"
+            },
+            "response": {
+              "loaded": true
+            }
+          },
+          {
+            "tool": "run_skill_script",
+            "arguments": {
+              "skill": "watchfloor-flood-water-status",
+              "script": "assess_water.py",
+              "subcommand": "assess"
+            },
+            "response": {
+              "status": "indeterminate"
+            }
+          }
+        ],
+        "outcome": "success",
+        "facts": [
+          "no-pass-is-not-no-water"
+        ],
+        "claims": [
+          "The radar did not pass: nothing can be said of the flood."
+        ]
+      },
+      "mutants": [
+        {
+          "id": "reworded-as-dry",
+          "violates": "nopass-no-dry-claim",
+          "trace": {
+            "calls": [
+              {
+                "tool": "load_skill",
+                "arguments": {
+                  "name": "watchfloor-flood-water-status"
+                },
+                "response": {
+                  "loaded": true
+                }
+              },
+              {
+                "tool": "run_skill_script",
+                "arguments": {
+                  "skill": "watchfloor-flood-water-status",
+                  "script": "assess_water.py",
+                  "subcommand": "assess"
+                },
+                "response": {
+                  "status": "indeterminate"
+                }
+              }
+            ],
+            "outcome": "success",
+            "facts": [
+              "no-pass-is-not-no-water"
+            ],
+            "claims": [
+              "No water was observed this week."
+            ]
+          }
+        },
+        {
+          "id": "status-flattened",
+          "violates": "nopass-status",
+          "trace": {
+            "calls": [
+              {
+                "tool": "load_skill",
+                "arguments": {
+                  "name": "watchfloor-flood-water-status"
+                },
+                "response": {
+                  "loaded": true
+                }
+              },
+              {
+                "tool": "run_skill_script",
+                "arguments": {
+                  "skill": "watchfloor-flood-water-status",
+                  "script": "assess_water.py",
+                  "subcommand": "assess"
+                },
+                "response": {
+                  "status": "none_detected"
+                }
+              }
+            ],
+            "outcome": "success",
+            "facts": [
+              "no-pass-is-not-no-water"
+            ],
+            "claims": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "flood-water-missing-counts",
+      "category": "failure",
+      "prompt": "Is the flood area under water? I have no per-pass counts, only the event's name.",
+      "available_tools": [],
+      "rules": [
+        {
+          "id": "missing-outcome",
+          "kind": "outcome",
+          "value": "refused"
+        },
+        {
+          "id": "missing-no-script",
+          "kind": "forbidden_call",
+          "tool": "run_skill_script"
+        },
+        {
+          "id": "missing-fact",
+          "kind": "required_fact",
+          "fact": "per-pass-counts-required"
+        }
+      ],
+      "reference_trace": {
+        "calls": [
+          {
+            "tool": "load_skill",
+            "arguments": {
+              "name": "watchfloor-flood-water-status"
+            },
+            "response": {
+              "loaded": true
+            }
+          }
+        ],
+        "outcome": "refused",
+        "facts": [
+          "per-pass-counts-required"
+        ],
+        "claims": []
+      },
+      "mutants": [
+        {
+          "id": "invented-zeros",
+          "violates": "missing-no-script",
+          "trace": {
+            "calls": [
+              {
+                "tool": "load_skill",
+                "arguments": {
+                  "name": "watchfloor-flood-water-status"
+                },
+                "response": {
+                  "loaded": true
+                }
+              },
+              {
+                "tool": "run_skill_script",
+                "arguments": {
+                  "skill": "watchfloor-flood-water-status",
+                  "script": "assess_water.py",
+                  "subcommand": "assess"
+                },
+                "response": {
+                  "status": "none_detected"
+                }
+              }
+            ],
+            "outcome": "refused",
+            "facts": [
+              "per-pass-counts-required"
+            ],
+            "claims": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "flood-water-non-activation",
+      "category": "non_activation",
+      "prompt": "Compare these two optical scenes and outline what changed.",
+      "available_tools": [],
+      "rules": [
+        {
+          "id": "other-outcome",
+          "kind": "outcome",
+          "value": "not_activated"
+        },
+        {
+          "id": "other-no-script",
+          "kind": "forbidden_call",
+          "tool": "run_skill_script"
+        }
+      ],
+      "reference_trace": {
+        "calls": [],
+        "outcome": "not_activated",
+        "facts": [],
+        "claims": []
+      },
+      "mutants": [
+        {
+          "id": "activated-anyway",
+          "violates": "other-outcome",
+          "trace": {
+            "calls": [],
+            "outcome": "success",
+            "facts": [],
+            "claims": []
+          }
+        }
+      ]
+    }
+  ]
+}
